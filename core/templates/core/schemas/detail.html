@@ -6,23 +6,21 @@
 
 {% block schema_content %}
 <div>
-  {% if latest_readme.is_content_renderable %}
-    {% if not latest_readme_content %}
-    {% include "core/partials/content_fetch_error.html" with message="We're having trouble fetching the README content from the source. You can try viewing it directly:" item=latest_readme only %}
-    {% else %}
-    <div class="schema-readme {{ latest_readme.format }}">
-      {{ latest_readme_content }}
-    </div>
-    <hr />
-    <div class="external-readme-link">
-      <a href="{{ latest_readme|try_github_repo_url }}" class="text-with-icon">
-        View source
-        {{ latest_readme|branded_external_link_icon_for_reference_item }}
-      </a>
-    </div>
-    {% endif %}
+  {% if latest_readme.is_content_renderable and latest_readme_content is None %}
+  {% include "core/partials/content_fetch_error.html" with message="We're having trouble fetching the README content from the source. You can try viewing it directly:" item=latest_readme only %}
+  {% elif latest_readme_content %}
+  <div class="schema-readme {{ latest_readme.format }}">
+    {{ latest_readme_content }}
+  </div>
+  <hr />
+  <div class="external-readme-link">
+    <a href="{{ latest_readme|try_github_repo_url }}" class="text-with-icon">
+      View source
+      {{ latest_readme|branded_external_link_icon_for_reference_item }}
+    </a>
+  </div>
   {% elif latest_readme %}
-  {# The README is hosted somewhere we can't safely fetch from, or isn't in a format we render #}
+  {# The README is empty, hosted somewhere we can't safely fetch from, or isn't in a format we render #}
   <div class="external-readme-link">
     View external README at <a href="{{ latest_readme|try_github_repo_url }}" class="text-with-icon">
       {{ latest_readme|try_github_repo_url }}
