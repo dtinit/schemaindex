@@ -13,6 +13,7 @@ from django.urls import reverse
 from functools import wraps
 import requests
 import cmarkgfm
+from cmarkgfm.cmark import Options as cmarkgfmOptions
 import bleach
 from core.utils import is_url
 from .models import (
@@ -111,12 +112,15 @@ def require_permanent_url_host(function):
 
 
 def render_markdown(markdown_source_text):
-    html_content = cmarkgfm.github_flavored_markdown_to_html(markdown_source_text)
+    # Raw HTML is passed through here and sanitized by bleach below.
+    html_content = cmarkgfm.github_flavored_markdown_to_html(
+        markdown_source_text, options=cmarkgfmOptions.CMARK_OPT_UNSAFE
+    )
     sanitized_html_content = bleach.clean(
-        html_content, MARKDOWN_HTML_TAGS, MARKDOWN_HTML_ATTRIBUTES
+        html_content, MARKDOWN_HTML_TAGS, MARKDOWN_HTML_ATTRIBUTES, strip=True
     )
     # WARNING: Be careful not to pass any untrusted HTML to mark_safe!
-    return mark_safe(sanitized_html_content)
+    return mark_safe(sanitized_html_content.strip())
 
 
 # ---- Views ----
@@ -204,7 +208,7 @@ def schema_detail(request, schema):
                 render_markdown(response_text)
                 if latest_readme.format
                 == DocumentationItem.DocumentationItemFormat.Markdown
-                else response_text
+                else response_text.strip()
             )
         except requests.exceptions.RequestException:
             logging.error(

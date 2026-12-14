@@ -17,7 +17,7 @@ from tests.factories import (
 )
 from core.models import Schema, DocumentationItem, Profile, APIKey
 from core.forms import PermanentURLForm
-from core.views import MAX_HIGHLIGHTED_CONTENT_LENGTH
+from core.views import MAX_HIGHLIGHTED_CONTENT_LENGTH, render_markdown
 from django.test import Client
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -509,6 +509,63 @@ def test_schema_detail_renders_readme_on_successful_fetch():
     assert response.status_code == 200
     assert b"content-fetch-error" not in response.content
     assert b"Hello readme" in response.content
+
+
+@pytest.mark.django_db
+def test_schema_detail_renders_raw_html_markdown_readme():
+    schema = SchemaFactory()
+    url = "https://example.com/README.md"
+    readme_text = (
+        "<h1>What this repository is</h1>\n\n"
+        '<p>See <a href="https://example.com/spec">the spec</a>.</p>\n'
+    )
+    with requests_mock.Mocker() as m:
+        m.get(url, text=readme_text)
+        DocumentationItemFactory(
+            schema=schema,
+            role=DocumentationItem.DocumentationItemRole.README,
+            format=DocumentationItem.DocumentationItemFormat.Markdown,
+            url=url,
+        )
+        response = Client().get(f"/schemas/{schema.id}")
+    assert response.status_code == 200
+    assert b"<h1>What this repository is</h1>" in response.content
+    assert b'<a href="https://example.com/spec">the spec</a>' in response.content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "readme_format,readme_text",
+    [
+        (DocumentationItem.DocumentationItemFormat.Markdown, "<!-- nothing -->\n\n"),
+        (DocumentationItem.DocumentationItemFormat.PlainText, "  \n\n"),
+    ],
+)
+def test_schema_detail_links_to_empty_readme(readme_format, readme_text):
+    schema = SchemaFactory()
+    url = "https://example.com/README.md"
+    with requests_mock.Mocker() as m:
+        m.get(url, text=readme_text)
+        DocumentationItemFactory(
+            schema=schema,
+            role=DocumentationItem.DocumentationItemRole.README,
+            format=readme_format,
+            url=url,
+        )
+        response = Client().get(f"/schemas/{schema.id}")
+    assert response.status_code == 200
+    assert b"schema-readme" not in response.content
+    assert b"content-fetch-error" not in response.content
+    assert b"View external README at" in response.content
+
+
+def test_render_markdown_strips_disallowed_html():
+    html = render_markdown(
+        '<p onclick="x()">Hi</p><a href="javascript:alert(1)">bad</a>'
+    )
+    assert "<p>Hi</p>" in html
+    assert "onclick" not in html
+    assert "javascript:" not in html
 
 
 @pytest.mark.django_db
