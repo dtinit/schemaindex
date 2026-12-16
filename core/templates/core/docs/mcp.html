@@ -12,8 +12,21 @@
 
   <h2>Connection</h2>
   <p>
-    Configure your MCP client to connect to <code>{{ request.scheme }}://{{ request.get_host }}/mcp/</code> using a Streamable HTTP transport.
+    Configure your MCP client to connect to <code>{{ request.scheme }}://{{ request.get_host }}/mcp</code> using a Streamable HTTP transport. The URL also works with a trailing slash (<code>/mcp/</code>).
   </p>
+
+  {% if settings.ENABLE_ACCOUNTS %}
+  <h2>Authentication</h2>
+  <p>
+    You need a {{ settings.SITE_NAME }} account to use the MCP server, including to search public schemas.
+    {% if not request.user.is_authenticated %}
+    <a href="{% url 'account_signup' %}">Create an account</a> if you don't have one yet.
+    {% endif %}
+  </p>
+  <p>
+    The server uses OAuth, so your client needs to support OAuth sign-in for MCP servers. When you first connect, your client should open a browser window where you can sign in to {{ settings.SITE_NAME }} and authorize access. API keys are not accepted by the MCP server.
+  </p>
+  {% endif %}
 
   <h2>Capabilities</h2>
   <p>

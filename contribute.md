@@ -17,6 +17,24 @@ from .schemaspub import *
 
 See [Configuration](README.md#configuration) for details.
 
+### Publishing to the MCP Registry
+
+The Schemas.Pub MCP server is listed in the official [MCP Registry](https://modelcontextprotocol.io/registry/remote-servers) as `pub.schemas/schemas-pub`, using the metadata in `server.json` at the root of this repository.
+
+Deploying the site doesn't require republishing. Publish again only when the metadata in `server.json` changes, such as the description or URL. Published versions can't be edited, so increase `version` each time.
+
+We prove that we own the `pub.schemas` namespace with a public key in a TXT record on the root of `schemas.pub` (see [DNS authentication](https://modelcontextprotocol.io/registry/authentication#dns-authentication) for how to create or replace the key). Keep the private key in DTI's secret store and never commit it.
+
+To publish from the root of this repository:
+
+```sh
+brew install mcp-publisher
+mcp-publisher login dns --domain schemas.pub --private-key "<hex-encoded private key>"
+mcp-publisher publish
+```
+
+Then check that the [registry listing](https://registry.modelcontextprotocol.io/v0.1/servers?search=pub.schemas) shows the new version.
+
 ## pip dependency management
 
 Direct project dependencies are listed in [requirements.in](requirements.in). Development dependencies (like linting and testing tools) can be added to [requirements-dev.in](requirements-dev.in).
