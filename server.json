@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "pub.schemas/schemas-pub",
   "title": "Schemas.Pub",
-  "description": "Search, and publish interoperable data schemas in the Schemas.Pub public schema registry.",
+  "description": "Search and publish interoperable data schemas in the Schemas.Pub public schema registry.",
   "version": "1.0.0",
   "websiteUrl": "https://schemas.pub/docs/mcp",
   "repository": {
