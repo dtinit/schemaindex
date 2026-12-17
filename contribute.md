@@ -17,6 +17,14 @@ from .schemaspub import *
 
 See [Configuration](README.md#configuration) for details.
 
+### Publishing to the MCP Registry
+
+The Schemas.Pub MCP server is listed in the official [MCP Registry](https://modelcontextprotocol.io/registry/remote-servers)
+as `pub.schemas/schemas-pub`.  Other, private instances of this project 
+probably don't need to go in the MCP Registry.  If you run a private instance
+and are investigating this, change the appropriate fields in server.json.
+Internal to http://schemas.pub: see [our MCP Registry notes](/mcp-registry.md).
+
 ## pip dependency management
 
 Direct project dependencies are listed in [requirements.in](requirements.in). Development dependencies (like linting and testing tools) can be added to [requirements-dev.in](requirements-dev.in).
