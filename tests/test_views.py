@@ -970,9 +970,19 @@ def test_homepage_id_value_miss_is_logged(caplog):
     search_query = "http://example.com/definition.json"
     with caplog.at_level(logging.INFO):
         Client().get(f"/?search_query={search_query}")
-    assert any(
-        "homepage search $id miss" in record.getMessage() for record in caplog.records
-    )
+    search_logs = [r.json_fields for r in caplog.records if hasattr(r, "json_fields")]
+    assert search_logs == [
+        {
+            "event": "search",
+            "source": "homepage",
+            "query": search_query,
+            "query_type": "id_value",
+            "is_hit": False,
+            "result_count": 0,
+            "specification_file_type": None,
+            "documentation_role": None,
+        }
+    ]
 
 
 @pytest.mark.django_db
@@ -984,9 +994,10 @@ def test_homepage_id_value_match_is_not_logged_as_miss(caplog):
 
     with caplog.at_level(logging.INFO):
         Client().get(f"/?search_query={mock_definition_url}")
-    assert not any(
-        "homepage search $id miss" in record.getMessage() for record in caplog.records
-    )
+    search_logs = [r.json_fields for r in caplog.records if hasattr(r, "json_fields")]
+    assert len(search_logs) == 1
+    assert search_logs[0]["is_hit"] is True
+    assert search_logs[0]["result_count"] == 1
 
 
 def test_oauth_authorize_sends_anonymous_users_to_the_allauth_login():

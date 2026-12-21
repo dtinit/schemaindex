@@ -1,5 +1,4 @@
 import json
-import logging
 from functools import wraps
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -11,9 +10,7 @@ from jsonschema import ValidationError as JSONValidationError
 from core.models import SchemaRef, Schema
 from core.api.responses import ApiResponse, ApiErrorResponse
 from core.views import lookup_schema
-from core.utils import is_url
-
-logger = logging.getLogger("schemaindex")
+from core.utils import is_url, log_search
 
 
 def require_manifest(function):
@@ -40,7 +37,13 @@ def require_manifest(function):
 def find(request):
     id_value = request.GET.get("id")
     published_schema_refs = SchemaRef.objects.filter(schema__in=Schema.objects.public())
-    schema_ref = get_object_or_404(published_schema_refs, id_value__iexact=id_value)
+    schema_ref = None
+    try:
+        schema_ref = get_object_or_404(published_schema_refs, id_value__iexact=id_value)
+    finally:
+        if id_value:
+            is_hit = schema_ref is not None
+            log_search("api_find", id_value, True, is_hit, int(is_hit))
     return ApiResponse({"url": schema_ref.url})
 
 
@@ -48,20 +51,20 @@ def find(request):
 def search(request):
     query = request.GET.get("query", "").strip()
     public_schemas = Schema.objects.public()
-
     results = public_schemas.search(query)
     # If query looks like a URL, treat it as an exact $id lookup
-    if is_url(query):
+    is_id_value_query = is_url(query)
+    has_exact_id_value_match = False
+    if is_id_value_query:
         id_value_matches = public_schemas.filter(
             schemaref__id_value__iexact=query
         ).distinct()
-        if id_value_matches.exists():
+        has_exact_id_value_match = id_value_matches.exists()
+        if has_exact_id_value_match:
             results = id_value_matches
-        else:
-            logger.info('[API] search $id miss: no schema found for "%s".', query)
 
     # Unpaginated; fine while the registry is small.
-    return ApiResponse([
+    response_data = [
         {
             "url": request.build_absolute_uri(
                 reverse("schema_detail", kwargs={"schema_id": schema.id})
@@ -71,7 +74,18 @@ def search(request):
             "description": schema.description,
         }
         for schema in results
-    ])
+    ]
+
+    if query:
+        log_search(
+            "api_search",
+            query,
+            is_id_value_query,
+            has_exact_id_value_match,
+            len(response_data),
+        )
+
+    return ApiResponse(response_data)
 
 
 @require_POST

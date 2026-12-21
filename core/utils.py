@@ -1,3 +1,4 @@
+import logging
 from urllib.parse import urlparse
 from pygments.lexers import get_lexer_for_filename
 from pygments.util import ClassNotFound
@@ -87,6 +88,36 @@ def is_url(value):
     """
     parsed_url = urlparse((value or "").strip())
     return bool(parsed_url.scheme and parsed_url.netloc)
+
+
+def log_search(
+    source, query, is_id_value_query, has_exact_id_value_match, result_count, **fields
+):
+    """
+    Logs a search with structured fields so hits and misses can be queried.
+    In Cloud Logging, the fields land in jsonPayload (e.g. jsonPayload.query).
+
+    An $id query is only a hit if a schema with that exact $id was found,
+    even if the fallback full-text search returned results.
+    """
+    is_hit = has_exact_id_value_match if is_id_value_query else result_count > 0
+    logging.getLogger("schemaindex").info(
+        '%s search %s: "%s"',
+        source,
+        "hit" if is_hit else "miss",
+        query,
+        extra={
+            "json_fields": {
+                "event": "search",
+                "source": source,
+                "query": query,
+                "query_type": "id_value" if is_id_value_query else "text",
+                "is_hit": is_hit,
+                "result_count": result_count,
+                **fields,
+            }
+        },
+    )
 
 
 def is_trusted_content_host_url(url):

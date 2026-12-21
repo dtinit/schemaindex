@@ -14,7 +14,7 @@ from functools import wraps
 import requests
 import cmarkgfm
 import bleach
-from core.utils import is_url
+from core.utils import is_url, log_search
 from .models import (
     Schema,
     SchemaRef,
@@ -151,10 +151,6 @@ def index(request):
         else filtered_by_documentation_type.none()
     )
     has_exact_id_value_match = id_value_matches.exists()
-    if is_id_value_search and not has_exact_id_value_match:
-        logging.info(
-            'homepage search $id miss: no schemas found for "%s".', search_query
-        )
 
     # If it was an $id lookup with matching results, use them.
     # Otherwise, run a search.
@@ -178,6 +174,17 @@ def index(request):
         if specification_file_type
         else searched_schemas
     )
+
+    if search_query:
+        log_search(
+            "homepage",
+            search_query,
+            is_id_value_search,
+            has_exact_id_value_match,
+            len(filtered_by_specification_file_type),
+            specification_file_type=specification_file_type,
+            documentation_role=documentation_role,
+        )
 
     return render(
         request,
