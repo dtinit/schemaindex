@@ -430,7 +430,8 @@ def test_api_key_replace_404s_without_key():
 
 
 @pytest.mark.django_db
-def test_schema_ref_detail_shows_error_when_content_fetch_fails():
+@patch("core.models.time.sleep", return_value=None)
+def test_schema_ref_detail_shows_error_when_content_fetch_fails(mock_sleep):
     client = Client()
     url = "https://example.com/definition.json"
     with requests_mock.Mocker() as m:
@@ -478,7 +479,8 @@ def test_schema_ref_detail_skips_highlighting_when_content_too_large():
 
 
 @pytest.mark.django_db
-def test_schema_detail_shows_error_when_readme_content_fetch_fails():
+@patch("core.models.time.sleep", return_value=None)
+def test_schema_detail_shows_error_when_readme_content_fetch_fails(mock_sleep):
     schema = SchemaFactory()
     client = Client()
     url = "https://example.com/README.md"
