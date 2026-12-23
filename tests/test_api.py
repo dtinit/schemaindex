@@ -212,9 +212,63 @@ def test_search_id_value_miss_falls_back_to_keyword_search(api_client, caplog):
         response = api_client.get(f"/api/search?query={query}")
 
     assert [result["id"] for result in response.json()["data"]] == [schema.id]
-    assert any(
-        "[API] search $id miss" in record.getMessage() for record in caplog.records
-    )
+    search_logs = [r.json_fields for r in caplog.records if hasattr(r, "json_fields")]
+    assert search_logs == [
+        {
+            "event": "search",
+            "source": "api_search",
+            "query": query,
+            "query_type": "id_value",
+            "is_hit": False,
+            "result_count": 1,
+        }
+    ]
+
+
+@pytest.mark.django_db
+def test_find_logs_hit(api_client, caplog):
+    url = "https://example.com/schema.json"
+    id_value = "https://example.com/testid"
+    with requests_mock.Mocker() as m:
+        m.get(url, text=f'{{"$id":"{id_value}"}}')
+        SchemaRefFactory.create(url=url)
+
+    with caplog.at_level(logging.INFO, logger="schemaindex"):
+        response = api_client.get(f"/api/find?id={id_value}")
+
+    assert response.status_code == 200
+    search_logs = [r.json_fields for r in caplog.records if hasattr(r, "json_fields")]
+    assert search_logs == [
+        {
+            "event": "search",
+            "source": "api_find",
+            "query": id_value,
+            "query_type": "id_value",
+            "is_hit": True,
+            "result_count": 1,
+        }
+    ]
+
+
+@pytest.mark.django_db
+def test_find_logs_miss(api_client, caplog):
+    id_value = "https://example.com/missing"
+
+    with caplog.at_level(logging.INFO, logger="schemaindex"):
+        response = api_client.get(f"/api/find?id={id_value}")
+
+    assert response.status_code == 404
+    search_logs = [r.json_fields for r in caplog.records if hasattr(r, "json_fields")]
+    assert search_logs == [
+        {
+            "event": "search",
+            "source": "api_find",
+            "query": id_value,
+            "query_type": "id_value",
+            "is_hit": False,
+            "result_count": 0,
+        }
+    ]
 
 
 @pytest.mark.django_db

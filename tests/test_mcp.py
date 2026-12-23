@@ -639,9 +639,20 @@ async def test_search_schemas_url_query_without_id_value_match_falls_back_to_sea
         )
     text = result.content[0].text
 
-    assert any(
-        "search_schemas $id miss" in record.getMessage() for record in caplog.records
-    )
+    search_logs = [r.json_fields for r in caplog.records if hasattr(r, "json_fields")]
+    assert search_logs == [
+        {
+            "event": "search",
+            "source": "mcp",
+            "query": unmatched_url,
+            "query_type": "id_value",
+            "is_hit": False,
+            "result_count": 1,
+            "scope": "all",
+            "page": 1,
+            "is_upstream": False,
+        }
+    ]
     assert "with an $id exactly matching your query" not in text
     assert unmatched_url in text
     assert "Beta" not in text

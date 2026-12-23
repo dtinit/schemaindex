@@ -13,7 +13,7 @@ from mcp.server.mcpserver.exceptions import ResourceNotFoundError
 from core.local_user import get_local_user
 from core.models import Schema
 from core.upstream import search_upstream, should_search_upstream
-from core.utils import is_url
+from core.utils import is_url, log_search
 from core.mcp.sync_to_async_with_db_cleanup import sync_to_async_with_db_cleanup
 from core.mcp.token_verifier import DjangoOAuthToolkitTokenVerifier
 from core.mcp.rate_limit import enforce_rate_limit
@@ -117,10 +117,6 @@ def search_schemas(
 
     has_exact_id_value_match = is_id_value_query and id_value_results.exists()
 
-    # Log when someone searched for a specific schema by $id and we didn't have it
-    if is_id_value_query and not has_exact_id_value_match and scope == "all":
-        logger.info('[MCP] search_schemas $id miss: no schema found for "%s".', query)
-
     results = (
         id_value_results if has_exact_id_value_match else scoped_results.search(query)
     )
@@ -136,8 +132,19 @@ def search_schemas(
         total_count = len(results)
         is_upstream = True
 
+    if query:
+        log_search(
+            "mcp",
+            query,
+            is_id_value_query,
+            has_exact_id_value_match,
+            total_count,
+            scope=scope,
+            page=page,
+            is_upstream=is_upstream,
+        )
+
     if total_count == 0:
-        logger.info("[MCP] search_schemas query returned no results")
         return "No results matched your query."
 
     total_pages = (total_count + MAX_PAGE_SIZE - 1) // MAX_PAGE_SIZE
